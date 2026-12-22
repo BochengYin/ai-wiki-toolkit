@@ -2,7 +2,18 @@
 
 All notable changes to `ai-wiki-toolkit` are documented in this file.
 
-## Unreleased
+## v0.2.0
+
+### Added
+
+- Added [Hermes procedural memory](docs/hermes-procedural.md) with local
+  `skills index`, `list`, `view`, and `manage` commands and an optional Python
+  `SkillSession` loop. The adapted Hermes Agent 0.4.0 code includes its MIT license.
+- Updated the managed workflow to select at most one relevant note or procedure
+  at task start and save verified procedures under `ai-wiki/skills/`.
+- Preserved the existing `install` and `init` setup, user-owned notes, and reuse
+  history. Run either command to refresh the managed files after upgrading.
+  Default uninstall also keeps learned skills and their supporting files.
 
 ## v0.1.40
 

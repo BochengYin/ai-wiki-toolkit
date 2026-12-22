@@ -14,7 +14,7 @@ from typing import Any
 from ai_wiki_toolkit.frontmatter import parse_frontmatter
 from ai_wiki_toolkit.promotion import build_promotion_candidates_report
 from ai_wiki_toolkit.usefulness import build_usefulness_report
-from ai_wiki_toolkit.wiki_schema import doc_id_for_relative_path, infer_doc_kind
+from ai_wiki_toolkit.wiki_schema import doc_id_for_relative_path, infer_doc_kind, iter_repo_documents
 
 WEEKLY_REPORT_SCHEMA_VERSION = "weekly-report-v1"
 REPORT_STATE_SCHEMA_VERSION = "reports-state-v1"
@@ -224,7 +224,7 @@ def _is_eligible_markdown_path(path: Path, repo_wiki_dir: Path) -> bool:
 def _load_eligible_documents(repo_wiki_dir: Path, *, handle: str) -> list[dict[str, Any]]:
     documents: list[dict[str, Any]] = []
     draft_prefix = f"people/{handle}/drafts/"
-    for path in sorted(repo_wiki_dir.rglob("*.md")):
+    for path in iter_repo_documents(repo_wiki_dir):
         if not _is_eligible_markdown_path(path, repo_wiki_dir):
             continue
         relative = _repo_relative(path, repo_wiki_dir)
@@ -289,7 +289,7 @@ def _build_coverage(
             unreferenced, key=lambda item: (item["doc_kind"], item["path"])
         ),
         "notes": [
-            "Coverage counts user-owned Markdown files outside _toolkit, metrics, work, and index files.",
+            "Coverage counts standalone notes and procedures, excluding skill attachments, _toolkit, metrics, work, and index files.",
             "Unreferenced files are not automatically bad; they are a review queue for stale, hidden, or niche memory.",
         ],
     }

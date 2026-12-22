@@ -9,7 +9,7 @@ import re
 
 def _managed_block_re(start_marker: str, end_marker: str) -> re.Pattern[str]:
     return re.compile(
-        rf"(?ms)^[ \t]*{re.escape(start_marker)}[ \t]*\n.*?^[ \t]*{re.escape(end_marker)}[ \t]*(?:\n|$)"
+        rf"(?ms)^[ \t]*{re.escape(start_marker)}[ \t]*\r?\n.*?^[ \t]*{re.escape(end_marker)}[ \t]*(?P<eol>\r?\n|$)"
     )
 
 
@@ -27,18 +27,21 @@ def upsert_managed_block(
 ) -> str:
     block = render_managed_block(body=body, start_marker=start_marker, end_marker=end_marker)
     pattern = _managed_block_re(start_marker, end_marker)
-    if pattern.search(text):
-        updated = pattern.sub(block, text, count=1)
-        if not updated.endswith("\n"):
-            updated += "\n"
-        return updated
+    if match := pattern.search(text):
+        # Preserve all bytes around the managed block, including mixed line endings.
+        if "\r\n" in match.group():
+            block = block.replace("\n", "\r\n")
+        return text[: match.start()] + block + match["eol"] + text[match.end() :]
 
-    stripped = text.rstrip()
-    if stripped:
-        if insert_block is not None:
-            return insert_block(stripped, block)
-        return f"{stripped}\n\n{block}\n"
-    return f"{block}\n"
+    newline = "\r\n" if "\r\n" in text else "\n"
+    stripped = text.replace("\r\n", "\n").rstrip()
+    if stripped and insert_block is not None:
+        result = insert_block(stripped, block)
+    elif stripped:
+        result = f"{stripped}\n\n{block}\n"
+    else:
+        result = f"{block}\n"
+    return result.replace("\n", newline)
 
 
 def upsert_managed_block_file(
@@ -49,7 +52,7 @@ def upsert_managed_block_file(
     end_marker: str,
     insert_block: Callable[[str, str], str] | None = None,
 ) -> bool:
-    current = path.read_text(encoding="utf-8") if path.exists() else ""
+    current = path.read_bytes().decode("utf-8") if path.exists() else ""
     updated = upsert_managed_block(
         current,
         body=body,
@@ -59,7 +62,7 @@ def upsert_managed_block_file(
     )
     if current == updated:
         return False
-    path.write_text(updated, encoding="utf-8")
+    path.write_bytes(updated.encode("utf-8"))
     return True
 
 
@@ -69,15 +72,16 @@ def remove_managed_block(text: str, *, start_marker: str, end_marker: str) -> st
     if not match:
         return text
 
-    before = text[: match.start()].rstrip("\n")
-    after = text[match.end() :].lstrip("\n")
+    newline = "\r\n" if "\r\n" in match.group() else "\n"
+    before = text[: match.start()].rstrip("\r\n")
+    after = text[match.end() :].lstrip("\r\n")
 
     if before and after:
-        return f"{before}\n\n{after}"
+        return f"{before}{newline}{newline}{after}"
     if before:
-        return f"{before}\n"
+        return before + newline
     if after:
-        return after if after.endswith("\n") else f"{after}\n"
+        return after if after.endswith("\n") else after + newline
     return ""
 
 
@@ -87,7 +91,7 @@ def remove_managed_block_file(
     if not path.exists():
         return False, False
 
-    current = path.read_text(encoding="utf-8")
+    current = path.read_bytes().decode("utf-8")
     updated = remove_managed_block(
         current,
         start_marker=start_marker,
@@ -100,5 +104,5 @@ def remove_managed_block_file(
         path.unlink()
         return True, True
 
-    path.write_text(updated, encoding="utf-8")
+    path.write_bytes(updated.encode("utf-8"))
     return True, False

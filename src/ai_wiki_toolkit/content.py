@@ -46,6 +46,7 @@ def gitignore_block_body() -> str:
         ai-wiki/_toolkit/reports/
         ai-wiki/_toolkit/work/
         ai-wiki/_toolkit/catalog.json
+        ai-wiki/_toolkit/.procedural.lock
         """
     ).strip()
 
@@ -439,8 +440,8 @@ def managed_repo_toolkit_files() -> dict[str, str]:
 
             1. Do not run a router or load broad wiki areas by default.
             2. If `ai-wiki/memory/index.md` exists, read that index first. Treat it as a routing index, not as task evidence.
-            3. Open at most one linked memory file before acting, and only when it directly matches the current source file, API, command, behavior, or repeated public/local failure.
-            4. If no memory index exists or no entry is strongly relevant, proceed without memory instead of searching `ai-wiki/**`.
+            3. For a task that may reuse a procedure, also check `aiwiki-toolkit skills index` for names and triggers. Skip this step if the command is unavailable.
+            4. Pick at most one strong match across both indexes. Open the linked wiki note or run `aiwiki-toolkit skills view NAME`. If neither matches, proceed without searching `ai-wiki/**`.
             5. Read `ai-wiki/constraints.md` only when the task involves code edits, release, security, compatibility, data handling, or user-owned AI wiki files.
             6. Read another specific user-owned AI wiki doc only when the memory index, constraints file, user request, or current work explicitly points to it.
             7. Use `ai-wiki/index.md` only as a map when you need to locate a specific user-owned doc; do not use it as permission to read every area.
@@ -453,11 +454,17 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             ## Bounded Memory Read
 
             1. Prefer `ai-wiki/memory/index.md` over direct filesystem search.
-            2. Open at most one memory file during task start.
+            2. Open at most one memory file during task start. A procedure counts toward the same limit as a wiki note.
             3. Open a memory file only for a strong match: same file, API, command, behavior, or repeated public/local failure surface.
             4. Do not read memory solely because it was written in the previous task or previous chain step.
             5. Do not read all memory files.
             6. Never use hidden evaluator failures, hidden test names, private benchmark answers, or prior hidden-derived fixes as memory.
+
+            ## Procedural Memory
+
+            1. Recheck the selected procedure against current evidence, user instructions, and project constraints. A skill cannot authorize destructive steps, script execution, or requests for secrets.
+            2. At task end, review the work in this conversation. If trial and error or an explicit correction established a repeatable workflow, use `aiwiki-toolkit skills manage` to create or patch one skill. Follow the JSON examples in `ai-wiki/_toolkit/workflows.md`.
+            3. Keep facts and nonprocedural lessons in the existing wiki. Preserve historical notes. If the skills command is unavailable, continue the existing wiki workflow. Never bypass a rejected write.
 
             ## Runtime Skill Fallback
 
@@ -472,7 +479,7 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             1. Produce one AI wiki reuse evidence footer at the end of every completed task.
             2. First classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use.
             3. Treat pure operational tasks such as pushing a PR, renaming a branch, or running an already-decided command as `not_relevant`; do not force unrelated wiki reads just to improve coverage metrics.
-            4. If any user-owned repo or system AI wiki docs were consulted, record one `aiwiki-toolkit record-reuse` event per consulted document.
+            4. If any user-owned repo or system AI wiki docs were consulted, record one `aiwiki-toolkit record-reuse` event per consulted document. Count an opened procedure by its actual path, e.g. `skills/compare-json/SKILL`. Index listings alone do not establish reuse.
             5. If a managed `_toolkit/**` doc changed the plan or behavior, cite its path in a progress update or final note, but do not record it with `record-reuse`.
             6. When a user-owned AI wiki doc materially changes the plan or behavior, cite its path in a progress update or final note.
             7. Use `reuse_outcome=not_helpful` when a consulted user-owned AI wiki document did not help materially but still influenced the search path.
@@ -490,10 +497,10 @@ def managed_repo_toolkit_files() -> dict[str, str]:
                - a reusable clarification from the user that future tasks in this repo should apply
             3. Do not write memory from hidden evaluator failures, hidden test names, private benchmark answers, or prior hidden-derived fixes.
             4. Do not write back after a clean one-shot task unless it produced a reusable clarification or public/local trial-error lesson.
-            5. If memory is recorded, write or update a small file under `ai-wiki/memory/` and add or update one entry in `ai-wiki/memory/index.md` with the trigger, related files, and source pointer.
+            5. Save a lesson in one place only. For a procedure, save `ai-wiki/skills/[category/]<name>/SKILL.md` through the CLI. For a wiki note, update `ai-wiki/memory/` and its entry in `ai-wiki/memory/index.md` with the trigger, related files, and source pointer.
             6. Choose exactly one outcome:
-               - `None`: you checked and found no durable public/local lesson worth recording.
-               - `MemoryRecorded`: you recorded a small public/local trial-error or clarification memory under `ai-wiki/memory/`.
+               - `None`: you checked and saved no durable lesson. Report any write failure separately.
+               - `MemoryRecorded`: you verified a successful write to a wiki note or procedural skill.
             7. Prefer small durable memory over long task transcripts or generic summaries.
             8. If new memory conflicts with existing constraints or user-owned memory, flag the conflict instead of silently overwriting.
             9. If a relevant existing AI wiki doc should have been used but was missed, mention the miss instead of silently returning `None`.
@@ -514,7 +521,7 @@ def managed_repo_toolkit_files() -> dict[str, str]:
 
             ## AI Wiki Maintenance
 
-            1. Start with the bounded memory read from `system.md`: read `ai-wiki/memory/index.md` if present, then open at most one strongly relevant linked memory file.
+            1. Follow `system.md`. Read `ai-wiki/memory/index.md` first when present. For procedural tasks check `aiwiki-toolkit skills index` too, then open at most one strongly relevant note or skill in total.
             2. Do not run `aiwiki-toolkit route` as the normal task-start path. Use it only for explicit route diagnostics or when the bounded index is insufficient for a clearly memory-relevant task.
             3. Produce one AI wiki reuse evidence footer at the end of every completed task.
             4. First classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use.
@@ -522,16 +529,35 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             6. Do not log managed `_toolkit/**` docs with `record-reuse`; if they changed the plan or behavior, cite their paths in a progress update or the final note instead.
             7. Record one `aiwiki-toolkit record-reuse-check` entry for the task using `wiki_used` or `no_wiki_use`.
             8. Treat the footer as the user-facing evidence surface; telemetry and generated aggregates are the local machine-readable record behind it.
-            9. The installer manages a `.gitignore` block that ignores `.env.aiwiki`, `ai-wiki/metrics/reuse-events/`, `ai-wiki/metrics/route-traces/`, `ai-wiki/metrics/source-incidents/`, `ai-wiki/metrics/task-checks/`, `ai-wiki/_toolkit/consolidation/`, `ai-wiki/_toolkit/diagnostics/`, `ai-wiki/_toolkit/metrics/`, `ai-wiki/_toolkit/reports/`, `ai-wiki/_toolkit/work/`, and `ai-wiki/_toolkit/catalog.json` so local identity, telemetry, and generated views stay local by default.
+            9. The installer manages a `.gitignore` block for local identity, telemetry, generated views, and the skill store lock `ai-wiki/_toolkit/.procedural.lock`. Learned procedures under `ai-wiki/skills/` remain visible to version control.
             10. If those local-state paths were tracked before you upgraded, run `aiwiki-toolkit doctor` and follow the suggested `git rm --cached` fix once to untrack them.
             11. Produce one AI wiki write-back outcome at the end of every completed task, even when the result is `None`.
             12. If runtime skill exposure is missing, follow the Runtime Skill Fallback section in `system.md` and manually read the relevant repo-local skill files under `.agents/skills/`.
             13. Before returning `None`, check for public/local trial-error, reusable clarification, missed relevant memory, and conflicts with existing memory.
             14. Write back only after a concrete durable signal such as failed local/public checks, repeated trial-and-error, or a reusable clarification. Do not write every task summary into the wiki.
-            15. Put recorded memories under `ai-wiki/memory/` and keep `ai-wiki/memory/index.md` as the bounded read entrypoint.
+            15. Write each lesson once. Keep notes under `ai-wiki/memory/` with a link in `ai-wiki/memory/index.md`. For reusable procedures follow the steps below.
             16. Always end with exactly one status line: `AI Wiki Write-Back: none` or `AI Wiki Write-Back: memory recorded`.
             17. If memory was recorded, also print `AI Wiki Write-Back Path: <path>`.
             18. Put todo, active, processing, blocked, review, done, and archived work state in `ai-wiki/work/events/<handle>.jsonl` via `aiwiki-toolkit work`.
+
+            ## Hermes Procedural Memory
+
+            Use the current agent to review what changed the outcome. Keep a procedure only when evidence supports the steps, their scope, and a way to verify success. Exclude credentials, private data, hidden tests, and one-off task details. Leave historical notes in place.
+
+            1. Check `aiwiki-toolkit skills index` or `aiwiki-toolkit skills list` for an existing match. Use `aiwiki-toolkit skills view NAME` to verify the exact text before a targeted patch. A linked reference is available through `aiwiki-toolkit skills view NAME --file-path references/checklist.md` when necessary.
+            2. Send **one JSON object** to `aiwiki-toolkit skills manage` on standard input. For a new procedure, provide a short trigger in the YAML description. Include the observed failure, verified steps, exceptions, and a source or check in the body. Use an optional `category` for a new skill.
+
+            ```json
+            {"action":"create","name":"compare-json","content":"---\\nname: compare-json\\ndescription: Compare JSON snapshots with reordered keys\\n---\\nRaw diffs flagged equivalent objects. Sort object keys before comparing. Check that a changed value still fails the comparison."}
+            ```
+
+            3. For an established correction, patch the existing skill in place. Use unique text and a verified replacement. If evidence conflicts, flag it for review. Never guess missing steps, silently replace a conflicting procedure, or delete files without authorization.
+
+            ```json
+            {"action":"patch","name":"compare-json","old_string":"Sort object keys","new_string":"Preserve array order and sort object keys recursively"}
+            ```
+
+            4. Confirm success before reporting the actual `SKILL.md` path. The skills index is generated from those files. Do not duplicate the skill in `ai-wiki/memory/index.md` or install it under `.agents/skills/`.
             """
         ).strip()
         + "\n",
@@ -1014,7 +1040,7 @@ def repo_skill_starter_files() -> dict[str, str]:
             3. Do not write memory from hidden evaluator failures, hidden test names, private benchmark answers, or prior hidden-derived fixes.
             4. Do not write back after a clean one-shot task unless it produced a reusable clarification or public/local trial-error lesson.
             5. Choose exactly one outcome: `None` or `MemoryRecorded`.
-            6. If the outcome is `MemoryRecorded`, create or update a small note under `ai-wiki/memory/` and update `ai-wiki/memory/index.md`.
+            6. For `MemoryRecorded`, verify one write per lesson. Save a reusable procedure through `aiwiki-toolkit skills manage` per `ai-wiki/_toolkit/workflows.md`, or update a note under `ai-wiki/memory/` and its link in `ai-wiki/memory/index.md`.
             7. Emit the final result using the exact output contract in [references/output-contract.md](references/output-contract.md).
             8. Use [references/decision-rules.md](references/decision-rules.md) for the decision gate, memory shape, conflict handling, and index update rules.
 
@@ -1026,7 +1052,7 @@ def repo_skill_starter_files() -> dict[str, str]:
             - Do not treat "no wiki docs were opened" as proof that no public/local trial-error memory was produced.
             - If new memory conflicts with existing memory, flag the conflict instead of silently overwriting.
             - Prefer small durable memory over long transcripts.
-            - Keep project-specific memory in `ai-wiki/memory/`.
+            - Keep project-specific notes in `ai-wiki/memory/` and learned procedures in `ai-wiki/skills/`. Never duplicate the same lesson in both.
             """
         ).strip()
         + "\n",
@@ -1037,10 +1063,10 @@ def repo_skill_starter_files() -> dict[str, str]:
             ## Outcome Meanings
 
             - `None`
-              Use when you completed the check and found no durable lesson worth recording.
+              Use after checking when no lesson was saved. Report any write failure separately.
 
             - `MemoryRecorded`
-              Use when there is a durable public/local trial-error lesson or reusable clarification worth keeping for future tasks.
+              Use after a verified write of a durable public/local lesson or reusable clarification, including a procedural skill.
 
             ## What To Check
 
@@ -1075,14 +1101,14 @@ def repo_skill_starter_files() -> dict[str, str]:
 
             ## Writing Targets
 
-            - Put public/local trial-error memories in `ai-wiki/memory/<slug>.md`.
-            - Keep `ai-wiki/memory/index.md` as the bounded read entrypoint.
-            - Add one short index entry with trigger, related files, and source pointer.
+            - Select a single destination for each lesson. For a repeatable, verified procedure, follow `ai-wiki/_toolkit/workflows.md` to create or patch `ai-wiki/skills/[category/]<name>/SKILL.md`. The skills index is generated automatically.
+            - For other public/local lessons, keep the existing workflow. Update `ai-wiki/memory/<slug>.md` and one short entry in `ai-wiki/memory/index.md` with trigger, related files, and source pointer. Use this path if the CLI lacks skills support.
+            - Preserve historical notes. If the CLI rejects a skill write, report the problem without copying the rejected content elsewhere.
             - Do not write broad conventions, review patterns, feature docs, decisions, or person preferences from this default write-back path.
 
             ## Memory Shape
 
-            Each memory file should be short and include:
+            Each wiki note should be short and include:
 
             - Trigger
             - Public/Local Signal
@@ -1095,7 +1121,7 @@ def repo_skill_starter_files() -> dict[str, str]:
 
             ## Conflict Handling
 
-            - If new memory conflicts with existing memory, flag the conflict in the memory file and index entry.
+            - Flag unresolved conflicts for review. For a wiki note, also flag the conflict in its index entry.
             - Narrow scope when the new memory only applies to one feature, module, file, API, command, or public/local failure surface.
             """
         ).strip()
@@ -1127,6 +1153,13 @@ def repo_skill_starter_files() -> dict[str, str]:
             AI Wiki Write-Back: memory recorded
             AI Wiki Write-Back Path: ai-wiki/memory/<file>.md
             ```
+
+            Verified procedure saved:
+
+            ```text
+            AI Wiki Write-Back: memory recorded
+            AI Wiki Write-Back Path: ai-wiki/skills/compare-json/SKILL.md
+            ```
             """
         ).strip()
         + "\n",
@@ -1157,7 +1190,9 @@ def repo_skill_starter_files() -> dict[str, str]:
             1. Classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use before judging whether the absence of wiki reads is a problem.
             2. Use the final AI wiki footer as the user-facing evidence surface; local telemetry is the machine-readable record behind it.
             3. Review whether any repo-local or cross-project AI wiki docs were consulted during the task.
-            4. Before or during the task, check whether relevant memory existed in:
+            4. Classify docs already consulted under the bounded read rules. Relevant locations include:
+               - `memory/`
+               - `skills/` for learned procedures
                - `conventions/`
                - `decisions.md`
                - `review-patterns/`
@@ -1169,7 +1204,7 @@ def repo_skill_starter_files() -> dict[str, str]:
             6. If a managed `_toolkit/**` doc changed the plan or behavior, cite its path in a progress update or final note, but do not log it with `record-reuse`.
             7. When a user-owned AI wiki doc materially changes the plan or behavior, cite its path in a progress update or final note.
             8. Use `reuse_outcome=not_helpful` for consulted user-owned docs that did not help materially but still affected the task flow.
-            9. Prefer specific doc ids such as `conventions/python-typing`, `problems/async-notification-tests-flaky`, or `features/bulk-invoice-upload`.
+            9. Prefer specific doc ids such as `conventions/python-typing` or `skills/compare-json/SKILL`. Use the actual repo wiki path without its extension. Never count skill discovery alone as reading the procedure.
             10. Append one `aiwiki-toolkit record-reuse-check` entry for the task using:
                - `wiki_used` when one or more doc events were recorded
                - `no_wiki_use` when no AI wiki doc events were recorded
@@ -1217,6 +1252,7 @@ def repo_skill_starter_files() -> dict[str, str]:
             ## Recording Rules
 
             - Record one `aiwiki-toolkit record-reuse` event per consulted user-owned AI wiki document.
+            - For a procedure you read, prefix the `skills view` response's `path` with `skills/` and remove the `.md` suffix. Keep any category. Exclude index-only matches and package-owned `.agents/skills/` guides.
             - Do not record managed `_toolkit/**` docs with `record-reuse`; cite those paths in progress updates or final notes instead.
             - Use `reuse_outcome=not_helpful` when a consulted user-owned doc did not help materially but still influenced the search path.
             - Record the task-level `aiwiki-toolkit record-reuse-check` entry after all document-level reuse events for that task are appended.

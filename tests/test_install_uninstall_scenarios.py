@@ -200,6 +200,7 @@ def test_install_upserts_gitignore_block_without_overwriting_user_entries(
         "ai-wiki/_toolkit/reports/\n"
         "ai-wiki/_toolkit/work/\n"
         "ai-wiki/_toolkit/catalog.json\n"
+        "ai-wiki/_toolkit/.procedural.lock\n"
         "# <!-- aiwiki-toolkit:end -->\n"
     )
     assert "Updated ignore files: 1" in result.output
@@ -235,6 +236,7 @@ def test_install_refreshes_stale_gitignore_block_in_place(repo_env: dict[str, Pa
         "ai-wiki/_toolkit/reports/\n"
         "ai-wiki/_toolkit/work/\n"
         "ai-wiki/_toolkit/catalog.json\n"
+        "ai-wiki/_toolkit/.procedural.lock\n"
         "# <!-- aiwiki-toolkit:end -->\n"
     )
     assert "Updated ignore files: 1" in result.output

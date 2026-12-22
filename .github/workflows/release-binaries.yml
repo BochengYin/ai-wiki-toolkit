@@ -99,6 +99,7 @@ jobs:
           --clean
           --noconfirm
           --onefile
+          --collect-data ai_wiki_toolkit.procedural._hermes
           --name aiwiki-toolkit
           --paths src
           --specpath build/pyinstaller

@@ -27,6 +27,7 @@ def test_linux_build_inner_command_runs_tests_and_packages_archive() -> None:
 
     assert "python -m venv build/linux-release-venv" in command
     assert "build/linux-release-venv/bin/python -m pytest" in command
+    assert "--collect-data ai_wiki_toolkit.procedural._hermes" in command
     assert "--distpath build/linux-release-dist" in command
     assert "--version v0.1.7" in command
     assert "--target linux-x64" in command

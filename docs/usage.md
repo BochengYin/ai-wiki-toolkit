@@ -25,6 +25,10 @@ aiwiki-toolkit install
 aiwiki-toolkit doctor --strict
 ```
 
+The
+[procedural memory guide](hermes-procedural.md) covers existing installations,
+offline skill commands, and the optional Python review loop.
+
 If `doctor` reports missing starter pointers, print suggested starter content:
 
 ```bash
@@ -46,12 +50,16 @@ workflow installed by `aiwiki-toolkit install` is no-router and main-thread:
 1. Use the managed `AGENTS.md` block to check whether `ai-wiki/_toolkit/system.md` exists.
 2. If AI Wiki is enabled, read the managed system workflow.
 3. Read `ai-wiki/memory/index.md` when it exists.
-4. Open at most one linked memory file, and only when it strongly matches the same file, API,
-   command, behavior, or repeated public/local failure.
+4. For procedural tasks, also check `aiwiki-toolkit skills index` if available.
+   Open at most one strong match across both indexes, either a linked note or
+   a procedure via `aiwiki-toolkit skills view NAME`.
 5. Work normally. Do not launch a separate router, hook, or forked writeback session for the default
    path.
-6. At task end, the same task thread records reuse evidence and writes back only to
-   `ai-wiki/memory/` after a durable public/local trial-error signal or reusable clarification.
+6. At task end, the same task thread records reuse evidence. After a durable
+   public/local trial-error signal or reusable clarification, save a verified
+   procedure with `aiwiki-toolkit skills manage` or keep a note under `ai-wiki/memory/`.
+   Store each lesson once. If the skills command is unavailable, continue with
+   the existing wiki workflow.
 
 ## Optional Route Diagnostics
 

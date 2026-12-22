@@ -16,6 +16,11 @@ creates a durable, reviewable Markdown workspace where agents can read
 repo-specific memory, record whether that memory helped, and write back small
 public/local lessons after real work.
 
+**Version 0.2.0 adds procedural memory from Hermes Agent 0.4.0.** After upgrading
+the CLI, run `aiwiki-toolkit install` in each existing project to refresh the
+managed instructions. Your notes and reuse history stay in place. See the
+[upgrade and usage guide](docs/hermes-procedural.md).
+
 The larger research question is whether repository agents can become
 self-improving without relying on hidden state, broad context dumps, or
 unreviewable memory. Current experiments show a mixed answer: AI Wiki-style
@@ -52,6 +57,7 @@ For the latest results and artifact structure, see:
 
 - A repo-local `ai-wiki/` tree with bounded memory, conventions, decisions,
   problems, workflows, metrics, and work state.
+- A repo-local `ai-wiki/skills/` store for procedures learned during tasks.
 - A managed prompt block in `AGENTS.md` by default, with compatibility for
   existing `AGENT.md` or `CLAUDE.md`.
 - Repo-local skills for clarify-before-code, reuse evidence, write-back checks,
@@ -60,9 +66,9 @@ For the latest results and artifact structure, see:
 - Local telemetry and generated reports for auditing whether memory was used
   and whether it helped.
 
-The default path is no-router: agents read `ai-wiki/memory/index.md`, open at
-most one strongly relevant memory file, work normally, and write back only small
-durable lessons when there is public/local evidence worth keeping.
+The default workflow uses no router. At task start, agents open at most one
+strongly relevant note or procedure. They save a lesson only when the task
+provides durable public or local evidence.
 
 ## Quickstart
 
@@ -101,21 +107,24 @@ The tool works best when `git user.name` and `git user.email` are configured.
 If no handle can be detected, `install` prompts for a stable local team ID or
 accepts `--handle your-handle`.
 
+For an existing setup, run `aiwiki-toolkit install` or its `init` alias again
+after updating the CLI. This refreshes the managed instructions, preserves
+historical notes and skills, and requires no migration or model key.
+
 ## How It Works
 
 1. `aiwiki-toolkit install` creates the repo-local wiki, managed prompt block,
    repo-local skills, local identity file, and generated toolkit layer.
 2. At task start, the managed prompt block performs one cheap local check for
    `ai-wiki/_toolkit/system.md`.
-3. If AI Wiki is enabled, the agent follows the bounded read workflow: read
-   `ai-wiki/memory/index.md` when present, then open at most one strongly
-   relevant linked memory file.
+3. If AI Wiki is enabled, the agent first reads `ai-wiki/memory/index.md` when
+   present. For procedural tasks it also checks `aiwiki-toolkit skills index`.
+   It opens at most one strong match across both indexes.
 4. The agent works normally. No router or forked writeback session is required
    for the default path.
 5. At task end, the same task thread records which user-owned memory was
-   consulted, prints reuse evidence, and writes back only to `ai-wiki/memory/`
-   when there was a durable public/local trial-error signal or reusable
-   clarification.
+   consulted and prints reuse evidence. It saves a verified procedure under
+   `ai-wiki/skills/` or a durable note under `ai-wiki/memory/`, once per lesson.
 
 Markdown remains the source of truth. Metrics, diagnostics, route packets, and
 reports are generated views that help humans audit whether the workflow is
@@ -133,6 +142,7 @@ ai-wiki/
   decisions.md
   features/
   memory/index.md
+  skills/
   metrics/
   people/<handle>/drafts/
   problems/
@@ -162,6 +172,8 @@ reusable cross-project memory.
 - User-owned Markdown under `ai-wiki/` is stable project data.
 - `install` creates missing starter files but does not overwrite existing
   user-owned wiki docs.
+- `skills manage` can change or delete user-owned procedures. Review changes
+  before sharing them. Only load skills from trusted repositories.
 - Package-managed writes are limited to `ai-wiki/_toolkit/**`,
   `~/ai-wiki/system/_toolkit/**`, managed prompt blocks, `.gitignore` managed
   blocks, package-owned `.agents/skills/ai-wiki-*`, and the namespaced
@@ -184,6 +196,10 @@ Prompt files are updated only inside:
 ```bash
 # Install or refresh the managed layer in the current git repo.
 aiwiki-toolkit install
+
+# Discover procedures in 0.2.0 without loading their bodies.
+aiwiki-toolkit skills index
+aiwiki-toolkit skills list
 
 # Optional diagnostic context packet for tuning or debugging memory selection.
 aiwiki-toolkit route --task "fix the failing release smoke test"
@@ -220,6 +236,7 @@ See [docs/usage.md](docs/usage.md) for the longer command guide.
 ## Documentation
 
 - [Detailed usage and command guide](docs/usage.md)
+- [Hermes procedural memory, upgrade steps and Python integration](docs/hermes-procedural.md)
 - [Latest SWE-Chain memory report draft](evals/impact/aiwiki-memory-report/report.md)
 - [SWE-Chain report artifact package](evals/impact/aiwiki-memory-report/README.md)
 - [Impact eval pilot](evals/impact/public/ai_wiki_impact_eval_pilot.md)
