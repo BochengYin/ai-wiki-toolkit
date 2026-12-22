@@ -48,6 +48,17 @@ def test_public_package_metadata_includes_license_and_repository_links() -> None
     }
 
 
+def test_hermes_license_ships_with_the_meta_package_and_host_binary() -> None:
+    license_path = "src/ai_wiki_toolkit/procedural/_hermes/LICENSE"
+    package_json = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert license_path in package_json["files"]
+    assert "Copyright (c) 2025 Nous Research" in (ROOT / license_path).read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "release-binaries.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "--collect-data ai_wiki_toolkit.procedural._hermes" in workflow
+
+
 def test_release_workflow_passes_license_into_generated_homebrew_formula() -> None:
     workflow = (ROOT / ".github" / "workflows" / "release-binaries.yml").read_text(
         encoding="utf-8"

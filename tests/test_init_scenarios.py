@@ -112,6 +112,7 @@ def test_init_empty_repo_creates_expected_tree(repo_env: dict[str, Path]) -> Non
         "ai-wiki/problems/index.md",
         "ai-wiki/review-patterns/",
         "ai-wiki/review-patterns/index.md",
+        "ai-wiki/skills/",
         "ai-wiki/trails/",
         "ai-wiki/trails/index.md",
         "ai-wiki/work/",
@@ -261,6 +262,7 @@ def test_init_writes_expected_gitignore_snapshot(repo_env: dict[str, Path]) -> N
         ai-wiki/_toolkit/reports/
         ai-wiki/_toolkit/work/
         ai-wiki/_toolkit/catalog.json
+        ai-wiki/_toolkit/.procedural.lock
         # <!-- aiwiki-toolkit:end -->
         """
     )

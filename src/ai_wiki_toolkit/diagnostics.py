@@ -15,6 +15,7 @@ from ai_wiki_toolkit.source_incidents import load_source_incident_events
 from ai_wiki_toolkit.wiki_schema import (
     doc_id_for_relative_path,
     infer_doc_kind,
+    iter_repo_documents,
     load_reuse_events,
     load_task_checks,
 )
@@ -146,9 +147,7 @@ def _document_title(metadata: dict[str, Any], body: str, path: Path) -> str:
 
 def _load_document_metadata(repo_wiki_dir: Path) -> dict[str, dict[str, Any]]:
     documents: dict[str, dict[str, Any]] = {}
-    for path in sorted(repo_wiki_dir.rglob("*.md")):
-        if "_toolkit" in path.parts:
-            continue
+    for path in iter_repo_documents(repo_wiki_dir):
         relative_path = _repo_relative(path, repo_wiki_dir)
         text = path.read_text(encoding="utf-8")
         metadata, body = parse_frontmatter(text)

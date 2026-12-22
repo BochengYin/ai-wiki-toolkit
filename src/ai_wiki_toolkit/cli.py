@@ -21,6 +21,7 @@ from ai_wiki_toolkit.diagnostics import (
     generate_memory_diagnostics,
 )
 from ai_wiki_toolkit.doctor import run_doctor
+from ai_wiki_toolkit.skills_cli import skills_app
 from ai_wiki_toolkit.impact_eval import (
     DEFAULT_PLAN_MODEL,
     DEFAULT_PLAN_PROMPT_LEVELS,
@@ -160,6 +161,7 @@ promote_app = typer.Typer(help="Mark handle-local promotion candidates from usef
 report_app = typer.Typer(help="Generate AI wiki local reports.")
 source_incident_app = typer.Typer(help="Backfill and inspect source incident timing evidence.")
 app.add_typer(work_app, name="work")
+app.add_typer(skills_app, name="skills")
 app.add_typer(diagnose_app, name="diagnose")
 app.add_typer(consolidate_app, name="consolidate")
 app.add_typer(evaluate_app, name="evaluate")

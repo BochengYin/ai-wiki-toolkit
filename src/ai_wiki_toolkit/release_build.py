@@ -68,6 +68,7 @@ def linux_build_inner_command(version: str, config: LinuxContainerBuildConfig) -
             (
                 f"{venv_python} -m PyInstaller --clean --noconfirm --onefile "
                 f"--name {CLI_BINARY_NAME} --paths src "
+                "--collect-data ai_wiki_toolkit.procedural._hermes "
                 f"--distpath {shlex.quote(config.dist_dir)} "
                 f"--workpath {shlex.quote(config.pyinstaller_work_dir)} "
                 f"--specpath {shlex.quote(config.pyinstaller_spec_dir)} "

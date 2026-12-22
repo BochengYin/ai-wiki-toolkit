@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from .frontmatter import parse_frontmatter
+from .skill_paths import is_skill_attachment
 
 REUSE_SCHEMA_VERSION = "reuse-v1"
 _DESCRIPTION_KEYS = ("short_description", "description", "summary")
@@ -115,6 +116,8 @@ def infer_doc_kind(relative_path: str) -> str:
         return "work"
     if relative_path == "metrics/index.md":
         return "metrics_index"
+    if parts[0] == "skills" and len(parts) >= 3 and parts[-1] == "SKILL.md":
+        return "skill"
     if parts[0] == "conventions":
         return "convention_index" if relative_path.endswith("/index.md") else "convention"
     if parts[0] == "review-patterns":
@@ -137,11 +140,17 @@ def doc_id_for_relative_path(relative_path: str) -> str:
     return relative_path.removesuffix(".md")
 
 
+def iter_repo_documents(repo_wiki_dir: Path) -> Iterator[Path]:
+    """Yield standalone wiki notes and procedures in stable catalog order."""
+    for path in sorted(repo_wiki_dir.rglob("*.md")):
+        if "_toolkit" in path.parts or is_skill_attachment(path, repo_wiki_dir):
+            continue
+        yield path
+
+
 def build_repo_catalog(repo_wiki_dir: Path) -> dict[str, Any]:
     documents: list[dict[str, str]] = []
-    for path in sorted(repo_wiki_dir.rglob("*.md")):
-        if "_toolkit" in path.parts:
-            continue
+    for path in iter_repo_documents(repo_wiki_dir):
         relative_path = _relative_repo_wiki_path(path, repo_wiki_dir)
         card = _extract_document_card(path, repo_wiki_dir)
         documents.append(

@@ -171,6 +171,11 @@ def install_workspace(
     ):
         _ensure_dir(directory, result)
 
+    # A legacy checkout can already own this path, including a dangling link.
+    skills_dir = paths.repo_wiki_dir / "skills"
+    if not skills_dir.is_symlink():
+        _ensure_dir(skills_dir, result)
+
     for relative_path, content in repo_starter_files(resolved_handle).items():
         _write_if_missing(paths.repo_wiki_dir / relative_path, content, result)
 

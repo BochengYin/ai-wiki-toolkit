@@ -68,6 +68,7 @@ def render_platform_package_json(package: PlatformPackage, version: str) -> str:
         "files": [
             f"bin/{package.binary_name}",
             "LICENSE",
+            "LICENSE.hermes",
             "README.md",
         ],
         "os": list(package.os),
@@ -149,6 +150,10 @@ def stage_platform_package(
     extract_release_binary(asset_path, package_dir / "bin" / package.binary_name)
 
     shutil.copy2(repository_root / "LICENSE", package_dir / "LICENSE")
+    shutil.copy2(
+        repository_root / "src/ai_wiki_toolkit/procedural/_hermes/LICENSE",
+        package_dir / "LICENSE.hermes",
+    )
     (package_dir / "README.md").write_text(
         render_platform_package_readme(package, version),
         encoding="utf-8",

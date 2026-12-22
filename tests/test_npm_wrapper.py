@@ -40,7 +40,7 @@ def test_npm_wrapper_files_exist() -> None:
     assert (ROOT / "npm" / "platform-targets.json").exists()
 
 
-def _current_npm_target() -> str | None:
+def _current_npm_package() -> str | None:
     node = shutil.which("node")
     if node is None:
         return None
@@ -51,7 +51,7 @@ def _current_npm_target() -> str | None:
             "-e",
             "const { currentTarget } = require('./npm/shared');"
             "const target = currentTarget();"
-            "process.stdout.write(target ? target.node_target : '');",
+            "process.stdout.write(target ? target.package_name : '');",
         ],
         cwd=ROOT,
         capture_output=True,
@@ -100,12 +100,12 @@ def test_npm_bin_invokes_installed_platform_binary(tmp_path: Path) -> None:
     if node is None:
         pytest.skip("node is not available")
 
-    node_target = _current_npm_target()
-    if node_target is None:
+    package_name = _current_npm_package()
+    if package_name is None:
         pytest.skip("current platform is not supported by the npm meta package")
 
     package = next(
-        package for package in load_platform_packages() if package.node_target == node_target
+        package for package in load_platform_packages() if package.package_name == package_name
     )
     if package.binary_name.endswith(".exe"):
         pytest.skip("wrapper integration test uses a shell stub and is skipped on Windows targets")
@@ -167,6 +167,10 @@ def test_stage_platform_packages_creates_publishable_directories(tmp_path: Path)
         platform_readme = (package_dir / "README.md").read_text(encoding="utf-8")
         assert root_readme in platform_readme
         assert (package_dir / "LICENSE").exists()
+        assert "LICENSE.hermes" in package_json["files"]
+        assert (package_dir / "LICENSE.hermes").read_bytes() == (
+            ROOT / "src/ai_wiki_toolkit/procedural/_hermes/LICENSE"
+        ).read_bytes()
         bin_mapping = package_json["bin"]
         assert len(bin_mapping) == 1
         expected_binary_name = Path(next(iter(bin_mapping.values()))).name
