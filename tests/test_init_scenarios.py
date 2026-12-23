@@ -78,6 +78,7 @@ def test_init_empty_repo_creates_expected_tree(repo_env: dict[str, Path]) -> Non
         "ai-wiki/_toolkit/metrics/by-handle/by/document-stats.json",
         "ai-wiki/_toolkit/metrics/by-handle/by/task-stats.json",
         "ai-wiki/_toolkit/metrics/document-stats.json",
+        "ai-wiki/_toolkit/metrics/footnote-mode",
         "ai-wiki/_toolkit/metrics/task-stats.json",
         "ai-wiki/_toolkit/schema/",
         "ai-wiki/_toolkit/schema/reuse-v1.md",
