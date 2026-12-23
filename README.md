@@ -16,8 +16,9 @@ creates a durable, reviewable Markdown workspace where agents can read
 repo-specific memory, record whether that memory helped, and write back small
 public/local lessons after real work.
 
-**Version 0.2.0 adds procedural memory from Hermes Agent 0.4.0.** After upgrading
-the CLI, run `aiwiki-toolkit install` in each existing project to refresh the
+**Version 0.2.1 adds [configurable memory footnotes](#memory-footnotes).**
+The release keeps the Hermes procedural memory introduced in 0.2.0.
+After upgrading the CLI, run `aiwiki-toolkit install` in each existing project to refresh the
 managed instructions. Your notes and reuse history stay in place. See the
 [upgrade and usage guide](docs/hermes-procedural.md).
 
@@ -123,12 +124,31 @@ historical notes and skills, and requires no migration or model key.
 4. The agent works normally. No router or forked writeback session is required
    for the default path.
 5. At task end, the same task thread records which user-owned memory was
-   consulted and prints reuse evidence. It saves a verified procedure under
+   consulted and reports activity in the configured mode. It saves a procedure under
    `ai-wiki/skills/` or a durable note under `ai-wiki/memory/`, once per lesson.
 
 Markdown remains the source of truth. Metrics, diagnostics, route packets, and
 reports are generated views that help humans audit whether the workflow is
 working.
+
+## Memory footnotes
+
+New installs use `auto`. Refreshing an existing
+installation preserves the detailed report (`debug`) or your previous choice.
+Run `aiwiki-toolkit install` with the updated CLI to refresh the agent instructions.
+The setting is local to the checkout.
+
+| Command | What the agent appends to a normal reply |
+| --- | --- |
+| `aiwiki-toolkit footnote mode auto` | One line when memory activity was recorded, otherwise nothing |
+| `aiwiki-toolkit footnote mode always` | One line even on idle tasks |
+| `aiwiki-toolkit footnote mode debug` | Detailed events, document IDs and the legacy reuse and write-back fields |
+| `aiwiki-toolkit footnote mode off` | Nothing. Local evidence collection can continue |
+
+Run `aiwiki-toolkit footnote mode` to see the current setting. The installed
+instructions ask the agent to track operations for one task and copy the report
+into its reply. Structured-only responses stay clean. See the
+[host integration and evidence limits](docs/footnotes.md) for examples.
 
 ## Created Files
 

@@ -14,6 +14,7 @@ from ai_wiki_toolkit.content import (
     repo_skill_starter_files,
     system_starter_files,
 )
+from ai_wiki_toolkit.footnote_config import mode, mode_path
 from ai_wiki_toolkit.gitignore import remove_gitignore_block_file, upsert_gitignore_block_file
 from ai_wiki_toolkit.local_identity import remove_local_identity_file, upsert_local_identity_file
 from ai_wiki_toolkit.opencode import remove_opencode_config
@@ -138,6 +139,9 @@ def install_workspace(
     resolved_handle = resolve_user_handle(paths.repo_root, explicit_handle=handle)
     result = InitResult(paths=paths, resolved_handle=resolved_handle)
 
+    # Detect legacy installs before creating the managed workflow marker.
+    footnote_mode = mode(paths.repo_wiki_dir)
+
     local_identity_path = repo_local_env_path(paths.repo_root)
     local_identity_existed = local_identity_path.exists()
     local_identity_result = upsert_local_identity_file(
@@ -182,6 +186,7 @@ def install_workspace(
     for relative_path, content in system_starter_files().items():
         _write_if_missing(paths.system_dir / relative_path, content, result)
 
+    _write_if_missing(mode_path(paths.repo_wiki_dir), footnote_mode + "\n", result)
     for relative_path, content in managed_repo_toolkit_files().items():
         _write_managed(paths.repo_toolkit_dir / relative_path, content, result)
 

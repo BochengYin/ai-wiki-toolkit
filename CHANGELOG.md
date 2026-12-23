@@ -2,6 +2,18 @@
 
 All notable changes to `ai-wiki-toolkit` are documented in this file.
 
+## v0.2.1
+
+### Added
+
+- Configure memory footnotes with `aiwiki-toolkit footnote mode`. Choose
+  `auto`, `always`, `debug` or `off` for the current checkout.
+- Report observed wiki note and skill activity per task. Index listings,
+  failed operations and unchanged writes stay out of the report.
+- Run `aiwiki-toolkit install` after upgrading to refresh the managed workflow.
+  Existing setups keep detailed output. New installs use `auto`.
+  See [memory footnotes](docs/footnotes.md) for examples and tracking limits.
+
 ## v0.2.0
 
 ### Added

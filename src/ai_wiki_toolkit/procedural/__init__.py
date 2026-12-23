@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 from contextlib import contextmanager
 from copy import deepcopy
@@ -99,6 +101,30 @@ def _guard_mutation(root, args):
         raise ValueError("Use edit or patch for SKILL.md")
 
 
+def _skill_target(root: Path, tool: str, args: dict) -> Path | None:
+    """Resolve the single file touched by Hermes while its project lock is held."""
+    name = args["name"]
+    action = args.get("action")
+    if action == "create":
+        return root / (args.get("category") or "") / name / "SKILL.md"
+    directory = root / name
+    if tool != "skill_view" or not (directory / "SKILL.md").is_file():
+        skill = skill_manager_tool._find_skill(name)
+        if not skill:
+            return None
+        directory = skill["path"]
+    if tool == "skill_view" or action in ("write_file", "remove_file", "patch"):
+        return directory / (args.get("file_path") or "SKILL.md")
+    return directory / "SKILL.md"
+
+
+def _digest(path: Path) -> bytes | None:
+    if not path.is_file():
+        return None
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
 class ProceduralMemory:
     """One persistent bank. Bind one per project/user, never a shared global home."""
 
@@ -158,6 +184,37 @@ class ProceduralMemory:
             with self._bound():
                 if name == "skill_manage":
                     _guard_mutation(self.home / "skills", arguments)
+                if os.environ.get("AIWIKI_FOOTNOTE_TASK") and name != "skills_list":
+                    return self._observed_call(name, arguments)
                 return json.loads(_FUNCTIONS[name](**arguments))
         except (TypeError, ValueError, OSError) as exc:
             return {"success": False, "error": str(exc)}
+
+    def _observed_call(self, name: str, arguments: dict) -> dict:
+        """Observe the real file under lock, including no-op edits and scan rollbacks."""
+        writing = name == "skill_manage"
+        try:
+            target = _skill_target(self.home / "skills", name, arguments)
+            before = _digest(target) if writing and target else None
+        except OSError:
+            # Missing evidence must not prevent a tool from running.
+            target = None
+        result = json.loads(_FUNCTIONS[name](**arguments))
+        if target is None or not result.get("success") or result.get("is_binary"):
+            return result
+        change = "read"
+        if writing:
+            try:
+                after = _digest(target)
+            except OSError:
+                return result
+            if after == before:
+                return result
+            if after is None:
+                change = "deleted"
+            else:
+                change = "created" if before is None else "updated"
+        from ..footnote import record
+
+        record(self.home, change, target.relative_to(self.home).as_posix(), kind="skill")
+        return result

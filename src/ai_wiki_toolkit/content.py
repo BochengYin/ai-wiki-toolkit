@@ -342,8 +342,8 @@ def repo_starter_files(handle: str) -> dict[str, str]:
 
             ## Evidence Model
 
-            - The end-of-task AI wiki footer is the user-facing evidence surface.
-            - Local telemetry under `metrics/` is the machine-readable record behind that footer.
+            - The optional AI wiki footnote summarizes observed memory operations for one task.
+            - Local reuse checks under `metrics/` are independent of footnote visibility.
             - Managed `_toolkit/**` docs guide workflow, but they do not count as knowledge-reuse evidence.
 
             ## Files
@@ -436,6 +436,16 @@ def managed_repo_toolkit_files() -> dict[str, str]:
 
             This file is managed by ai-wiki-toolkit. Future package versions may update it.
 
+            ## Task Footnote
+
+            1. At the start of each task run `aiwiki-toolkit footnote start` once. Substitute the returned token for `<token>` across shell calls for this task only. Never persist it or share it between tasks.
+            2. Prefix every `aiwiki-toolkit skills` command with `AIWIKI_FOOTNOTE_TASK=<token>`. For example, use `AIWIKI_FOOTNOTE_TASK=<token> aiwiki-toolkit skills view NAME`.
+            3. Read user-owned project notes with `aiwiki-toolkit footnote read <token> memory/example.md` using paths relative to `ai-wiki/`. Use the skills commands for procedures. Read indexes and managed files normally. Exclude them and telemetry from memory reads.
+            4. Before manually creating or editing a legacy note, run `aiwiki-toolkit footnote watch <token> memory/example.md` for that target. The report compares its content before and after the edit. Never watch the index.
+            5. After the reuse and write-back checks, run `aiwiki-toolkit footnote report <token> --relevance relevant` once. Use the actual classification from AI Wiki Reuse Evidence. Append only the exact nonempty output to ordinary prose. Never invent or expand it. Leave structured-only replies untouched.
+            6. `aiwiki-toolkit footnote mode [MODE]` shows or sets visibility. New installs use `auto` for activity only. `off` stays silent, `always` shows a brief summary even when idle, and `debug` shows details. Upgraded installations default to `debug` unless a mode was already set. Run the same checks in every mode.
+            7. Only if an older CLI lacks `footnote`, use normal file reads and the legacy sections of both skill output contracts. Empty output or a tracking error never authorizes a handwritten footer.
+
             ## Start Of Task
 
             1. Do not run a router or load broad wiki areas by default.
@@ -472,11 +482,11 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             2. Runtime skill discovery can differ from files on disk. If a needed AI wiki skill is not exposed by the active runtime, manually read `.agents/skills/<skill-name>/SKILL.md` and relevant files under `.agents/skills/<skill-name>/references/`.
             3. For end-of-task reuse evidence, if `ai-wiki-reuse-check` is unavailable, read `.agents/skills/ai-wiki-reuse-check/SKILL.md` and `.agents/skills/ai-wiki-reuse-check/references/output-contract.md`.
             4. For end-of-task write-back, if `ai-wiki-update-check` is unavailable, read `.agents/skills/ai-wiki-update-check/SKILL.md` and `.agents/skills/ai-wiki-update-check/references/output-contract.md`.
-            5. Do not skip the required AI wiki footer just because the runtime reports no available skills.
+            5. Follow Task Footnote above even when skills are unavailable.
 
             ## AI Wiki Reuse Evidence
 
-            1. Produce one AI wiki reuse evidence footer at the end of every completed task.
+            1. Complete one AI wiki reuse check per task even if the footnote is hidden.
             2. First classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use.
             3. Treat pure operational tasks such as pushing a PR, renaming a branch, or running an already-decided command as `not_relevant`; do not force unrelated wiki reads just to improve coverage metrics.
             4. If any user-owned repo or system AI wiki docs were consulted, record one `aiwiki-toolkit record-reuse` event per consulted document. Count an opened procedure by its actual path, e.g. `skills/compare-json/SKILL`. Index listings alone do not establish reuse.
@@ -503,12 +513,7 @@ def managed_repo_toolkit_files() -> dict[str, str]:
                - `MemoryRecorded`: you verified a successful write to a wiki note or procedural skill.
             7. Prefer small durable memory over long task transcripts or generic summaries.
             8. If new memory conflicts with existing constraints or user-owned memory, flag the conflict instead of silently overwriting.
-            9. If a relevant existing AI wiki doc should have been used but was missed, mention the miss instead of silently returning `None`.
-            10. Always print exactly one final status line:
-               - `AI Wiki Write-Back: none`
-               - `AI Wiki Write-Back: memory recorded`
-            11. If the outcome is `MemoryRecorded`, also print:
-               - `AI Wiki Write-Back Path: <path>`
+            9. Explain material missed memories or write failures separately. Use Task Footnote above for the single combined report.
 
             """
         ).strip()
@@ -523,12 +528,12 @@ def managed_repo_toolkit_files() -> dict[str, str]:
 
             1. Follow `system.md`. Read `ai-wiki/memory/index.md` first when present. For procedural tasks check `aiwiki-toolkit skills index` too, then open at most one strongly relevant note or skill in total.
             2. Do not run `aiwiki-toolkit route` as the normal task-start path. Use it only for explicit route diagnostics or when the bounded index is insufficient for a clearly memory-relevant task.
-            3. Produce one AI wiki reuse evidence footer at the end of every completed task.
+            3. Follow Task Footnote in `system.md`. Use the same task token for every command below that reads or writes memory.
             4. First classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use.
             5. Record one `aiwiki-toolkit record-reuse` event per consulted user-owned AI wiki doc.
             6. Do not log managed `_toolkit/**` docs with `record-reuse`; if they changed the plan or behavior, cite their paths in a progress update or the final note instead.
             7. Record one `aiwiki-toolkit record-reuse-check` entry for the task using `wiki_used` or `no_wiki_use`.
-            8. Treat the footer as the user-facing evidence surface; telemetry and generated aggregates are the local machine-readable record behind it.
+            8. Keep local reuse telemetry independent of footnote visibility. A read alone does not establish application.
             9. The installer manages a `.gitignore` block for local identity, telemetry, generated views, and the skill store lock `ai-wiki/_toolkit/.procedural.lock`. Learned procedures under `ai-wiki/skills/` remain visible to version control.
             10. If those local-state paths were tracked before you upgraded, run `aiwiki-toolkit doctor` and follow the suggested `git rm --cached` fix once to untrack them.
             11. Produce one AI wiki write-back outcome at the end of every completed task, even when the result is `None`.
@@ -536,9 +541,8 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             13. Before returning `None`, check for public/local trial-error, reusable clarification, missed relevant memory, and conflicts with existing memory.
             14. Write back only after a concrete durable signal such as failed local/public checks, repeated trial-and-error, or a reusable clarification. Do not write every task summary into the wiki.
             15. Write each lesson once. Keep notes under `ai-wiki/memory/` with a link in `ai-wiki/memory/index.md`. For reusable procedures follow the steps below.
-            16. Always end with exactly one status line: `AI Wiki Write-Back: none` or `AI Wiki Write-Back: memory recorded`.
-            17. If memory was recorded, also print `AI Wiki Write-Back Path: <path>`.
-            18. Put todo, active, processing, blocked, review, done, and archived work state in `ai-wiki/work/events/<handle>.jsonl` via `aiwiki-toolkit work`.
+            16. Run the single combined `aiwiki-toolkit footnote report` after both checks. Honor empty output and structured-only replies.
+            17. Put todo, active, processing, blocked, review, done, and archived work state in `ai-wiki/work/events/<handle>.jsonl` via `aiwiki-toolkit work`.
 
             ## Hermes Procedural Memory
 
@@ -557,7 +561,7 @@ def managed_repo_toolkit_files() -> dict[str, str]:
             {"action":"patch","name":"compare-json","old_string":"Sort object keys","new_string":"Preserve array order and sort object keys recursively"}
             ```
 
-            4. Confirm success before reporting the actual `SKILL.md` path. The skills index is generated from those files. Do not duplicate the skill in `ai-wiki/memory/index.md` or install it under `.agents/skills/`.
+            4. Confirm success against the actual `SKILL.md` path. The skills index is generated from those files. Do not duplicate the skill in `ai-wiki/memory/index.md` or install it under `.agents/skills/`.
             """
         ).strip()
         + "\n",
@@ -1015,19 +1019,33 @@ def managed_home_toolkit_files() -> dict[str, str]:
 
 
 def repo_skill_starter_files() -> dict[str, str]:
+    footnote_contract = dedent(
+        """
+        # Output Contract
+
+        Follow Task Footnote in `ai-wiki/_toolkit/system.md`. Both checks share one task token and one report.
+        After both checks, run `aiwiki-toolkit footnote report <token> --relevance relevant` once using the actual relevance.
+        Append only its exact nonempty output to ordinary prose. Never add a footer to structured-only replies.
+        Keep telemetry independent of the display mode. Empty output or tracking errors never trigger the legacy format.
+
+        ## Legacy fallback only for a CLI without the footnote command
+
+        Use the following fields only for that older CLI and only in ordinary prose. Report verified evidence only.
+        """
+    ).strip()
     return {
         f"{AI_WIKI_UPDATE_SKILL_DIR}/SKILL.md": dedent(
             """
             ---
             name: ai-wiki-update-check
-            description: Produce the mandatory end-of-task AI wiki write-back outcome for ai-wiki-toolkit. Use it to record only public/local trial-error memory or reusable clarification memory, then emit the required final status line.
+            description: Check for durable public/local lessons or reusable clarifications at task end. Verify any write before the shared AI wiki footnote.
             ---
 
             # AI Wiki Write-Back Check
 
             Use this skill at the end of every completed task in this repository.
 
-            This outcome is mandatory even when the correct result is `None`.
+            Decide whether to write even if the footnote is hidden. Keep the task token from `ai-wiki/_toolkit/system.md`.
 
             ## Core Workflow
 
@@ -1040,8 +1058,8 @@ def repo_skill_starter_files() -> dict[str, str]:
             3. Do not write memory from hidden evaluator failures, hidden test names, private benchmark answers, or prior hidden-derived fixes.
             4. Do not write back after a clean one-shot task unless it produced a reusable clarification or public/local trial-error lesson.
             5. Choose exactly one outcome: `None` or `MemoryRecorded`.
-            6. For `MemoryRecorded`, verify one write per lesson. Save a reusable procedure through `aiwiki-toolkit skills manage` per `ai-wiki/_toolkit/workflows.md`, or update a note under `ai-wiki/memory/` and its link in `ai-wiki/memory/index.md`.
-            7. Emit the final result using the exact output contract in [references/output-contract.md](references/output-contract.md).
+            6. Verify one write per lesson. For a procedure use `AIWIKI_FOOTNOTE_TASK=<token> aiwiki-toolkit skills manage` per `ai-wiki/_toolkit/workflows.md`. For a legacy note run `aiwiki-toolkit footnote watch <token> memory/<slug>.md` before editing the note, then update its index entry.
+            7. Share one final report with the reuse check per [references/output-contract.md](references/output-contract.md).
             8. Use [references/decision-rules.md](references/decision-rules.md) for the decision gate, memory shape, conflict handling, and index update rules.
 
             ## Constraints
@@ -1126,40 +1144,13 @@ def repo_skill_starter_files() -> dict[str, str]:
             """
         ).strip()
         + "\n",
-        f"{AI_WIKI_UPDATE_SKILL_DIR}/references/output-contract.md": dedent(
+        f"{AI_WIKI_UPDATE_SKILL_DIR}/references/output-contract.md": footnote_contract
+        + "\n\n"
+        + dedent(
             """
-            # Output Contract
-
-            Choose exactly one user-facing write-back status line:
-
-            - `AI Wiki Write-Back: none`
-            - `AI Wiki Write-Back: memory recorded`
-
-            If the outcome is `MemoryRecorded`, also print:
-
-            - `AI Wiki Write-Back Path: <path>`
-
-            ## Examples
-
-            No durable lesson:
-
-            ```text
-            AI Wiki Write-Back: none
-            ```
-
-            Public/local trial-error memory recorded:
-
-            ```text
-            AI Wiki Write-Back: memory recorded
-            AI Wiki Write-Back Path: ai-wiki/memory/<file>.md
-            ```
-
-            Verified procedure saved:
-
-            ```text
-            AI Wiki Write-Back: memory recorded
-            AI Wiki Write-Back Path: ai-wiki/skills/compare-json/SKILL.md
-            ```
+            Print `AI Wiki Write-Back: none` if no memory was saved.
+            For a verified write print `AI Wiki Write-Back: memory recorded` and
+            `AI Wiki Write-Back Path: <path>` using the actual path, e.g. `ai-wiki/skills/compare-json/SKILL.md`.
             """
         ).strip()
         + "\n",
@@ -1176,19 +1167,19 @@ def repo_skill_starter_files() -> dict[str, str]:
             """
             ---
             name: ai-wiki-reuse-check
-            description: Produce the mandatory end-of-task AI wiki reuse evidence for ai-wiki-toolkit. Use it to classify task relevance, record consulted user-owned docs, append local telemetry, and emit the user-facing footer.
+            description: Classify task relevance, record consulted user-owned docs, and append local reuse telemetry before the shared AI wiki footnote.
             ---
 
             # AI Wiki Reuse Evidence
 
             Use this skill at the end of every completed task in this repository.
 
-            This evidence footer is mandatory even when the correct outcome is `no_wiki_use`.
+            Record local telemetry even in `off` mode or when the outcome is `no_wiki_use`.
 
             ## Core Workflow
 
             1. Classify the task as `relevant`, `optional`, or `not_relevant` for AI wiki use before judging whether the absence of wiki reads is a problem.
-            2. Use the final AI wiki footer as the user-facing evidence surface; local telemetry is the machine-readable record behind it.
+            2. Keep the original task token from `ai-wiki/_toolkit/system.md`. Never reconstruct read or write events from reuse claims.
             3. Review whether any repo-local or cross-project AI wiki docs were consulted during the task.
             4. Classify docs already consulted under the bounded read rules. Relevant locations include:
                - `memory/`
@@ -1208,18 +1199,17 @@ def repo_skill_starter_files() -> dict[str, str]:
             10. Append one `aiwiki-toolkit record-reuse-check` entry for the task using:
                - `wiki_used` when one or more doc events were recorded
                - `no_wiki_use` when no AI wiki doc events were recorded
-            11. Emit the final result using [references/output-contract.md](references/output-contract.md).
+            11. Share one final report with the write-back check per [references/output-contract.md](references/output-contract.md).
 
             ## Constraints
 
-            - Do not skip the footer just because the task was small or the result seems obvious.
             - Record one task-level reuse check for every completed task.
             - `no_wiki_use` is correct for `not_relevant` operational tasks.
             - Do not force unrelated wiki reads just to improve coverage metrics.
             - If multiple user-owned AI wiki docs were consulted, record them as separate `record-reuse` events.
             - Do not record managed `_toolkit/**` docs with `record-reuse`.
             - Listing used docs is evidence of touch, not proof of material reuse.
-            - If a relevant user-owned AI wiki doc should have been used but was not, note the miss in the footer even if telemetry still records `no_wiki_use`.
+            - Explain material missed memories separately from the generated report.
             - If an AI wiki doc changed the task plan or behavior, name the path explicitly in a user-facing update.
             """
         ).strip()
@@ -1272,53 +1262,19 @@ def repo_skill_starter_files() -> dict[str, str]:
 
             ## Missed Relevant Memory
 
-            If a relevant user-owned AI wiki doc should have been used but was only discovered after user correction, review, or later failure, note the miss in the footer even when telemetry still records `no_wiki_use`.
+            If a relevant memory surfaced only after correction, review or failure, explain the miss separately from the generated report.
             """
         ).strip()
         + "\n",
-        f"{AI_WIKI_REUSE_SKILL_DIR}/references/output-contract.md": dedent(
+        f"{AI_WIKI_REUSE_SKILL_DIR}/references/output-contract.md": footnote_contract
+        + "\n\n"
+        + dedent(
             """
-            # Output Contract
-
-            Use the AI wiki footer as the user-facing evidence surface.
-
-            Choose exactly one user-facing reuse status line:
-
-            - `AI Wiki Reuse: user-owned memory used`
-            - `AI Wiki Reuse: no user-owned memory used`
-
-            Also print:
-
-            - `AI Wiki Task Relevance: relevant | optional | not_relevant`
-
-            If user-owned memory was used, also print:
-
-            - `AI Wiki Docs Used: <comma-separated doc ids>`
-
-            When relevant, also print:
-
-            - `AI Wiki Impact: <short user-facing impacts or none>`
-            - `AI Wiki Missed Memory: none known | <short note>`
-
-            ## Examples
-
-            No AI wiki docs were needed for an operational task:
-
-            ```text
-            AI Wiki Reuse: no user-owned memory used
-            AI Wiki Task Relevance: not_relevant
-            AI Wiki Missed Memory: none known
-            ```
-
-            AI wiki docs were used in a relevant task:
-
-            ```text
-            AI Wiki Reuse: user-owned memory used
-            AI Wiki Task Relevance: relevant
-            AI Wiki Docs Used: conventions/python-typing, review-patterns/shared-prompt-files-must-be-user-agnostic
-            AI Wiki Impact: changed the plan, reused an existing convention
-            AI Wiki Missed Memory: none known
-            ```
+            - Choose `AI Wiki Reuse: user-owned memory used` or `AI Wiki Reuse: no user-owned memory used`.
+            - Include `AI Wiki Task Relevance: relevant | optional | not_relevant` with the chosen value.
+            - If memory was used, include `AI Wiki Docs Used: <comma-separated doc ids>`.
+            - When relevant, include `AI Wiki Impact: <short user-facing impacts or none>`
+              and `AI Wiki Missed Memory: none known | <short note>`.
             """
         ).strip()
         + "\n",
@@ -1327,7 +1283,7 @@ def repo_skill_starter_files() -> dict[str, str]:
             interface:
               display_name: "AI Wiki Reuse Evidence"
               short_description: "Produce end-of-task AI wiki evidence"
-              default_prompt: "Use $ai-wiki-reuse-check to produce the end-of-task AI wiki reuse footer for this completed task."
+              default_prompt: "Use $ai-wiki-reuse-check to record reuse evidence and follow the configured AI wiki footnote mode."
             """
         ).strip()
         + "\n",
